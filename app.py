@@ -150,8 +150,8 @@ def main() -> None:
     rooms = STAIRCASES[staircase].rooms
     choice = controls.selectbox(
         unit_name(lang, staircase),
-        [None, *rooms],
-        format_func=lambda value: text(lang, "all") if value is None else str(value),
+        ["all", *rooms],  # Not None, which Streamlit treats as an empty field.
+        format_func=lambda value: text(lang, "all") if value == "all" else str(value),
         key=f"room_{staircase}",
         filter_mode=None,  # No typing, so the field can never be emptied.
     )

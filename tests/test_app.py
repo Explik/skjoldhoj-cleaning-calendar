@@ -105,6 +105,15 @@ def test_room_label_from_browser_survives_language_switches(label, room):
         assert app.dataframe[0].value.shape[1] == columns
 
 
+def test_room_field_is_not_clearable_after_choosing_all_again():
+    app = run("da", "A")
+    for label in ("4", "Alle"):
+        app.selectbox(key="room_A").set_value(label).run()
+        # The browser offers to clear a field that has no default.
+        assert app.selectbox(key="room_A").proto.HasField("default")
+    assert app.dataframe[0].value.shape[1] == 13
+
+
 @pytest.mark.parametrize("label, columns", [("Alle", 13), ("4", 2)])
 def test_room_label_in_session_state_is_understood(label, columns):
     app = AppTest.from_file(APP, default_timeout=30)
