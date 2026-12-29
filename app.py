@@ -23,10 +23,8 @@ def schedule_table(staircase: str, lang: str, room: int | None = None) -> pd.Dat
     With a room, only its own column and the weeks it has a duty are included.
     """
     plan = STAIRCASES[staircase]
-    if plan.split_tasks:
-        columns = {(room,): str(room) for room in plan.rooms}
-    else:
-        columns = {group: rooms_label(lang, staircase, group) for group in plan.groups}
+    groups = [(room,) for room in plan.rooms] if plan.split_tasks else plan.groups
+    columns = {group: rooms_label(lang, staircase, group) for group in groups}
     if room is not None:
         columns = {rooms: name for rooms, name in columns.items() if room in rooms}
 

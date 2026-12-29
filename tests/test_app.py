@@ -30,13 +30,14 @@ def test_schedule_has_the_pdf_layout(lang, staircase, shape):
     assert table.shape == shape
     assert table.iloc[0, 0] == ("Uge 1" if lang == "da" else "Week 1")
     if staircase == "D":
-        assert list(table.columns[1:]) == [str(n) for n in range(3, 15)]
+        name = "Værelse" if lang == "da" else "Room"
+        assert list(table.columns[1:]) == [f"{name} {n}" for n in range(3, 15)]
 
 
 @pytest.mark.parametrize(
     "staircase, room, column, weeks",
     [
-        ("D", 3, "3", [2, 8, 14, 20, 26, 32, 38, 44, 50]),
+        ("D", 3, "Room 3", [2, 8, 14, 20, 26, 32, 38, 44, 50]),
         ("B", 5, "Apartment 4+5", [5, 15, 25, 35, 45, 51]),
     ],
 )
