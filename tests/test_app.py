@@ -89,3 +89,25 @@ def test_choices_survive_language_switch():
     app.radio(key="lang").set_value("da").run()
     assert app.selectbox(key="room_A").value == 4
     assert app.date_input(key="end").value == date(2027, 3, 1)
+
+
+@pytest.mark.parametrize("label, room", [("Alle", None), ("4", 4)])
+def test_room_label_from_browser_survives_language_switches(label, room):
+    app = run("da", "A")
+    # A browser sends the label, also for "all", where AppTest sends nothing.
+    app.selectbox(key="room_A").set_value(label).run()
+    assert not app.exception
+    for lang in ("en", "da", "en", "da"):
+        app.radio(key="lang").set_value(lang).run()
+        assert not app.exception
+        columns = 13 if room is None else 2
+        assert app.dataframe[0].value.shape[1] == columns
+
+
+@pytest.mark.parametrize("label, columns", [("Alle", 13), ("4", 2)])
+def test_room_label_in_session_state_is_understood(label, columns):
+    app = AppTest.from_file(APP, default_timeout=30)
+    app.session_state["room_A"] = label
+    app.run()
+    assert not app.exception
+    assert app.dataframe[0].value.shape[1] == columns

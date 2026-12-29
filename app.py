@@ -149,13 +149,17 @@ def main() -> None:
         text(lang, "staircase"), list(STAIRCASES), horizontal=True, key="staircase"
     )
     controls, _, _ = st.columns(3)  # Keeps the field from filling the page.
-    room = controls.selectbox(
+    rooms = STAIRCASES[staircase].rooms
+    choice = controls.selectbox(
         unit_name(lang, staircase),
-        [None, *STAIRCASES[staircase].rooms],
+        [None, *rooms],
         format_func=lambda value: text(lang, "all") if value is None else str(value),
         key=f"room_{staircase}",
         filter_mode=None,  # No typing, so the field can never be emptied.
     )
+    # Streamlit accepts and can return an option's label, such as "Alle" or
+    # "4", instead of the option. Anything but a room number means all rooms.
+    room = next((number for number in rooms if str(number) == str(choice)), None)
     title.title(text(lang, "app_title"))
 
     # The server may run in another time zone than the residents.
