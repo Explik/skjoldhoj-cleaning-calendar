@@ -29,6 +29,11 @@ class Staircase:
     def rooms(self) -> list[int]:
         return [room for group in self.groups for room in group]
 
+    @property
+    def weeks_between_duties(self) -> int:
+        """The time from one duty of a group to its next, within a year."""
+        return len(self.groups) * self.weeks.step
+
 
 @dataclass(frozen=True)
 class Assignment:

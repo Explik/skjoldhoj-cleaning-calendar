@@ -16,6 +16,16 @@ streamlit run app.py
 
 Tests: `pip install -r requirements-dev.txt`, then `pytest`.
 
+## Calendar file
+
+Each room (or apartment group in B) gets one recurring event per ISO year, so
+its duties can be edited or deleted together. The rotation starts over in week
+1, so a series never crosses New Year. In A and D, the occurrences where the
+task differs from the first one are stored as exceptions with their own title.
+B's week 51 breaks the rotation and is a separate event.
+
+Importing another period of the same year may replace the earlier series.
+
 ## The pattern
 
 Every schedule is an ordered list of groups taking turns, one per cleaning week.
