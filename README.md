@@ -32,7 +32,7 @@ Special cases:
 
 - **B, week 51** is apartments 4+5 in the PDF, although the rotation gives 1+2.
   The app follows the PDF.
-- **Week 53** is not in the PDFs. The app creates no duty and shows a notice.
+- **Week 53** is not in the PDFs. The app creates no duty.
 
 Weeks are ISO weeks, and the cleaning day is always the Monday. Week 1 can
 therefore start in December.

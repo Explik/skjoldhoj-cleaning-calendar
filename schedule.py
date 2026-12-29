@@ -101,8 +101,3 @@ def duties_in_period(
                     Duty(staircase, year, week, monday, item.rooms, item.task)
                 )
     return duties
-
-
-def week_53_mondays(start: date, end: date) -> list[date]:
-    """Mondays of any week 53 in the period, which no schedule covers."""
-    return [m for m in mondays_in_period(start, end) if m.isocalendar().week == 53]

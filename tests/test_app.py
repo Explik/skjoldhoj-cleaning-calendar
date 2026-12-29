@@ -26,11 +26,29 @@ def test_languages_have_the_same_texts():
 @pytest.mark.parametrize("staircase, shape", [("A", (52, 13)), ("B", (26, 6)), ("D", (52, 13))])
 def test_schedule_has_the_pdf_layout(lang, staircase, shape):
     app = run(lang, staircase)
-    table = app.dataframe[0].value
+    table = app.dataframe[0].value  # The schedule comes first.
     assert table.shape == shape
     assert table.iloc[0, 0] == ("Uge 1" if lang == "da" else "Week 1")
     if staircase == "D":
         assert list(table.columns[1:]) == [str(n) for n in range(3, 15)]
+
+
+@pytest.mark.parametrize(
+    "staircase, room, column, weeks",
+    [
+        ("D", 3, "3", [2, 8, 14, 20, 26, 32, 38, 44, 50]),
+        ("B", 5, "Apartment 4+5", [5, 15, 25, 35, 45, 51]),
+    ],
+)
+def test_room_filters_schedule_and_calendar(staircase, room, column, weeks):
+    app = run("en", staircase)
+    app.selectbox(key=f"room_{staircase}").set_value(room)
+    set_period(app, date(2027, 1, 1), date(2027, 12, 31))
+    schedule, preview = (element.value for element in app.dataframe)
+    assert list(schedule.columns) == ["Week", column]
+    assert list(schedule["Week"]) == [f"Week {week}" for week in weeks]
+    assert all(schedule[column])
+    assert list(preview["Week"]) == weeks
 
 
 def set_period(app, start, end):
@@ -50,10 +68,10 @@ def test_calendar_preview_for_one_room():
     assert len(app.get("download_button")) == 1
 
 
-def test_week_53_shows_notice_and_no_download():
+def test_week_53_has_no_warning_and_no_download():
     app = run("en", "A")
     set_period(app, date(2026, 12, 28), date(2026, 12, 28))
-    assert "28/12/2026" in app.warning[0].value
+    assert len(app.warning) == 0
     assert len(app.get("download_button")) == 0
 
 

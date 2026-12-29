@@ -8,7 +8,7 @@ import streamlit as st
 
 from i18n import LANGUAGES, duty_label, rooms_label, text, unit_name
 from ics_export import build_ics
-from schedule import STAIRCASES, duties_for_week, duties_in_period, week_53_mondays
+from schedule import STAIRCASES, duties_for_week, duties_in_period
 
 DATE_FORMAT = "%d/%m/%Y"
 SHADED = "background-color: rgba(128, 128, 128, 0.12)"
@@ -17,43 +17,56 @@ HIGHLIGHTED = "background-color: rgba(255, 193, 7, 0.35)"
 COLUMN_WIDTH = {"da": 118, "en": 138}
 
 
-def schedule_table(staircase: str, lang: str) -> pd.DataFrame:
-    """The schedule with the same rows and columns as the PDF."""
+def schedule_table(staircase: str, lang: str, room: int | None = None) -> pd.DataFrame:
+    """The schedule with the same rows and columns as the PDF, indexed by week.
+
+    With a room, only its own column and the weeks it has a duty are included.
+    """
     plan = STAIRCASES[staircase]
     if plan.split_tasks:
         columns = {(room,): str(room) for room in plan.rooms}
     else:
         columns = {group: rooms_label(lang, staircase, group) for group in plan.groups}
+    if room is not None:
+        columns = {rooms: name for rooms, name in columns.items() if room in rooms}
 
     week_column = text(lang, "week")
-    rows = []
+    rows = {}
     for week in plan.weeks:
+        duties = [d for d in duties_for_week(staircase, week) if d.rooms in columns]
+        if room is not None and not duties:
+            continue
         row = {week_column: f"{week_column} {week}"} | dict.fromkeys(columns.values(), "")
-        for item in duties_for_week(staircase, week):
+        for item in duties:
             column = columns[item.rooms]
             row[column] = text(lang, item.task) if plan.split_tasks else column
-        rows.append(row)
-    return pd.DataFrame(rows)
+        rows[week] = row
+    return pd.DataFrame(list(rows.values()), index=list(rows))
 
 
-def show_schedule(staircase: str, lang: str, current_week: int) -> None:
-    st.subheader(text(lang, "schedule_title", name=staircase))
+def show_this_week(staircase: str, lang: str, current_week: int) -> None:
     today = duties_for_week(staircase, current_week)
     if today:
         duties = ", ".join(duty_label(lang, staircase, item) for item in today)
         st.info(text(lang, "this_week", week=current_week, duties=duties))
-    else:
+    elif current_week != 53:  # The PDFs do not cover week 53, so say nothing.
         st.info(text(lang, "no_duty", week=current_week))
     st.caption(text(lang, "monday_note"))
 
-    table = schedule_table(staircase, lang)
-    weeks = STAIRCASES[staircase].weeks
+
+def show_schedule(
+    staircase: str, lang: str, room: int | None, current_week: int
+) -> None:
+    table = schedule_table(staircase, lang, room)
+    title = text(lang, "schedule_title", name=staircase)
+    if room is not None:
+        title += f": {rooms_label(lang, staircase, (room,))}"
 
     def row_style(row: pd.Series) -> list[str]:
-        if weeks[row.name] == current_week:
+        if row.name == current_week:
             style = HIGHLIGHTED
         else:
-            style = SHADED if row.name % 2 == 0 else ""
+            style = SHADED if table.index.get_loc(row.name) % 2 == 0 else ""
         return [style] * len(row)
 
     week_column, *duty_columns = table.columns
@@ -63,7 +76,9 @@ def show_schedule(staircase: str, lang: str, current_week: int) -> None:
     }
     column_config[week_column] = st.column_config.TextColumn(width=80, pinned=True)
 
-    st.dataframe(
+    # The key keeps it closed when the title changes.
+    section = st.expander(title, expanded=True, key="schedule_open")
+    section.dataframe(
         table.style.apply(row_style, axis=1),
         column_config=column_config,
         hide_index=True,
@@ -71,29 +86,21 @@ def show_schedule(staircase: str, lang: str, current_week: int) -> None:
     )
 
 
-def show_calendar(staircase: str, lang: str, today: date) -> None:
-    st.caption(text(lang, "monday_note"))
-    left, middle, right = st.columns(3)
-    start = left.date_input(
+def show_calendar(
+    staircase: str, lang: str, room: int | None, today: date
+) -> None:
+    st.subheader(text(lang, "calendar_title"))
+    controls, _ = st.columns([1, 2])  # Keeps the fields from filling the page.
+    start = controls.date_input(
         text(lang, "start"), today, format="DD/MM/YYYY", key="start"
     )
-    end = middle.date_input(
+    end = controls.date_input(
         text(lang, "end"), today + timedelta(days=182), format="DD/MM/YYYY", key="end"
-    )
-    room = right.selectbox(
-        unit_name(lang, staircase),
-        [None, *STAIRCASES[staircase].rooms],
-        format_func=lambda value: text(lang, "all") if value is None else str(value),
-        key=f"room_{staircase}",
     )
 
     if start > end:
         st.error(text(lang, "bad_period"))
         return
-    uncovered = week_53_mondays(start, end)
-    if uncovered:
-        dates = ", ".join(day.strftime(DATE_FORMAT) for day in uncovered)
-        st.warning(text(lang, "week_53", dates=dates))
 
     duties = duties_in_period(staircase, start, end, room)
     if not duties:
@@ -109,39 +116,49 @@ def show_calendar(staircase: str, lang: str, today: date) -> None:
         mime="text/calendar",
         type="primary",
     )
-    st.dataframe(
-        pd.DataFrame(
-            {
-                text(lang, "date"): duty.monday.strftime(DATE_FORMAT),
-                text(lang, "week"): duty.week,
-                unit_name(lang, staircase): "+".join(map(str, duty.rooms)),
-                text(lang, "task"): text(lang, duty.task),
-            }
-            for duty in duties
-        ),
-        hide_index=True,
-    )
+    with st.expander(text(lang, "preview")):
+        st.dataframe(
+            pd.DataFrame(
+                {
+                    text(lang, "date"): duty.monday.strftime(DATE_FORMAT),
+                    text(lang, "week"): duty.week,
+                    unit_name(lang, staircase): "+".join(map(str, duty.rooms)),
+                    text(lang, "task"): text(lang, duty.task),
+                }
+                for duty in duties
+            ),
+            hide_index=True,
+        )
 
 
 def main() -> None:
     st.set_page_config(page_title="Skjoldhøj", page_icon="🧹", layout="wide")
-    lang = st.sidebar.radio(
-        "Sprog / Language", list(LANGUAGES), format_func=LANGUAGES.get, key="lang"
+    title = st.empty()  # Filled in below, once the language is known.
+    lang = st.radio(
+        "Sprog / Language",
+        list(LANGUAGES),
+        format_func=LANGUAGES.get,
+        horizontal=True,
+        key="lang",
     )
-    staircase = st.sidebar.radio(
+    staircase = st.radio(
         text(lang, "staircase"), list(STAIRCASES), horizontal=True, key="staircase"
     )
-    st.title(text(lang, "app_title"))
+    controls, _ = st.columns([1, 2])  # Keeps the field from filling the page.
+    room = controls.selectbox(
+        unit_name(lang, staircase),
+        [None, *STAIRCASES[staircase].rooms],
+        format_func=lambda value: text(lang, "all") if value is None else str(value),
+        key=f"room_{staircase}",
+    )
+    title.title(text(lang, "app_title"))
 
     # The server may run in another time zone than the residents.
     today = datetime.now(ZoneInfo("Europe/Copenhagen")).date()
-    schedule_tab, calendar_tab = st.tabs(
-        [text(lang, "tab_schedule"), text(lang, "tab_calendar")]
-    )
-    with schedule_tab:
-        show_schedule(staircase, lang, today.isocalendar().week)
-    with calendar_tab:
-        show_calendar(staircase, lang, today)
+    current_week = today.isocalendar().week
+    show_this_week(staircase, lang, current_week)
+    show_schedule(staircase, lang, room, current_week)
+    show_calendar(staircase, lang, room, today)
 
 
 main()

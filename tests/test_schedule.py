@@ -10,7 +10,6 @@ from schedule import (
     SHARED,
     duties_for_week,
     duties_in_period,
-    week_53_mondays,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -57,7 +56,6 @@ def test_year_boundary_skips_week_53():
         (2027, 1, date(2027, 1, 4), (11,), COMMON),
         (2027, 1, date(2027, 1, 4), (12,), KITCHEN),
     ]
-    assert week_53_mondays(date(2026, 12, 21), date(2027, 1, 4)) == [date(2026, 12, 28)]
 
 
 def test_week_1_can_start_in_december():
