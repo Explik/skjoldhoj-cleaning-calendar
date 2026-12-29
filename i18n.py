@@ -7,6 +7,7 @@ LANGUAGES = {"da": "Dansk", "en": "English"}
 TEXTS = {
     "da": {
         "app_title": "Rengøringsplan for Skjoldhøjkollegiet",
+        "last_revision": "Sidst revideret: {date}",
         "staircase": "Opgang",
         "staircase_name": "{name}-opgang",
         "schedule_title": "Rengøringsplan for {name}-opgange",
@@ -36,6 +37,7 @@ TEXTS = {
     },
     "en": {
         "app_title": "Cleaning schedule for Skjoldhøjkollegiet",
+        "last_revision": "Last revised: {date}",
         "staircase": "Staircase",
         "staircase_name": "{name}-staircase",
         "schedule_title": "Cleaning schedule for {name}-staircases",

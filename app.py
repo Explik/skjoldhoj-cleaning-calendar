@@ -11,6 +11,7 @@ from ics_export import build_ics
 from schedule import STAIRCASES, duties_for_week, duties_in_period
 
 DATE_FORMAT = "%d/%m/%Y"
+LAST_REVISION = date(2026, 12, 29)  # Update by hand when the app is revised.
 SHADED = "background-color: rgba(128, 128, 128, 0.12)"
 HIGHLIGHTED = "background-color: rgba(255, 193, 7, 0.35)"
 # Pixels needed to show the longest cell text without cutting it off.
@@ -135,7 +136,9 @@ def show_calendar(
 
 def main() -> None:
     st.set_page_config(page_title="Skjoldhøj", page_icon="🧹", layout="wide")
-    title = st.empty()  # Filled in below, once the language is known.
+    # Filled in below, once the language is known.
+    title = st.empty()
+    revision = st.empty()
     lang = st.radio(
         "Sprog / Language",
         list(LANGUAGES),
@@ -159,6 +162,9 @@ def main() -> None:
     # "4", instead of the option. Anything but a room number means all rooms.
     room = next((number for number in rooms if str(number) == str(choice)), None)
     title.title(text(lang, "app_title"))
+    revision.caption(
+        text(lang, "last_revision", date=LAST_REVISION.strftime(DATE_FORMAT))
+    )
 
     # The server may run in another time zone than the residents.
     today = datetime.now(ZoneInfo("Europe/Copenhagen")).date()
