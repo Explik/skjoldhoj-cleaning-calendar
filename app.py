@@ -154,6 +154,7 @@ def main() -> None:
         [None, *STAIRCASES[staircase].rooms],
         format_func=lambda value: text(lang, "all") if value is None else str(value),
         key=f"room_{staircase}",
+        filter_mode=None,  # No typing, so the field can never be emptied.
     )
     title.title(text(lang, "app_title"))
 
