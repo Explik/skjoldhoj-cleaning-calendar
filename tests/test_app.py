@@ -65,6 +65,7 @@ def test_calendar_preview_for_one_room():
     preview = app.dataframe[1].value
     assert list(preview["Date"]) == ["11/01/2027", "22/02/2027"]
     assert list(preview["Task"]) == ["Kitchen", "Common room etc."]
+    assert app.expander[1].label == "Show events (2)"
     assert len(app.get("download_button")) == 1
 
 

@@ -51,7 +51,6 @@ def show_this_week(staircase: str, lang: str, current_week: int) -> None:
         st.info(text(lang, "this_week", week=current_week, duties=duties))
     elif current_week != 53:  # The PDFs do not cover week 53, so say nothing.
         st.info(text(lang, "no_duty", week=current_week))
-    st.caption(text(lang, "monday_note"))
 
 
 def show_schedule(
@@ -90,33 +89,29 @@ def show_calendar(
     staircase: str, lang: str, room: int | None, today: date
 ) -> None:
     st.subheader(text(lang, "calendar_title"))
-    controls, _ = st.columns([1, 2])  # Keeps the fields from filling the page.
-    start = controls.date_input(
+    left, right, _ = st.columns(3)  # Each as wide as the room field.
+    start = left.date_input(
         text(lang, "start"), today, format="DD/MM/YYYY", key="start"
     )
-    end = controls.date_input(
+    end = right.date_input(
         text(lang, "end"), today + timedelta(days=182), format="DD/MM/YYYY", key="end"
     )
 
+    result = st.container()  # Keeps the note below whatever is shown here.
+    st.caption(text(lang, "monday_note"))
+
     if start > end:
-        st.error(text(lang, "bad_period"))
+        result.error(text(lang, "bad_period"))
         return
 
     duties = duties_in_period(staircase, start, end, room)
     if not duties:
-        st.info(text(lang, "empty"))
+        result.info(text(lang, "empty"))
         return
 
-    st.write(text(lang, "count", count=len(duties)))
-    suffix = "" if room is None else f"-{room}"
-    st.download_button(
-        text(lang, "download"),
-        build_ics(duties, lang),
-        file_name=f"{text(lang, 'filename')}-{staircase}{suffix}-{start}-{end}.ics",
-        mime="text/calendar",
-        type="primary",
-    )
-    with st.expander(text(lang, "preview")):
+    # The key keeps it open when the count in the title changes.
+    title = text(lang, "preview", count=len(duties))
+    with result.expander(title, key="events_open"):
         st.dataframe(
             pd.DataFrame(
                 {
@@ -129,6 +124,15 @@ def show_calendar(
             ),
             hide_index=True,
         )
+
+    suffix = "" if room is None else f"-{room}"
+    st.download_button(
+        text(lang, "download"),
+        build_ics(duties, lang),
+        file_name=f"{text(lang, 'filename')}-{staircase}{suffix}-{start}-{end}.ics",
+        mime="text/calendar",
+        type="primary",
+    )
 
 
 def main() -> None:
@@ -144,7 +148,7 @@ def main() -> None:
     staircase = st.radio(
         text(lang, "staircase"), list(STAIRCASES), horizontal=True, key="staircase"
     )
-    controls, _ = st.columns([1, 2])  # Keeps the field from filling the page.
+    controls, _, _ = st.columns(3)  # Keeps the field from filling the page.
     room = controls.selectbox(
         unit_name(lang, staircase),
         [None, *STAIRCASES[staircase].rooms],
