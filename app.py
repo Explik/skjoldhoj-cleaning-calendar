@@ -74,8 +74,8 @@ def show_schedule(
     }
     column_config[week_column] = st.column_config.TextColumn(width=80, pinned=True)
 
-    # The key keeps it closed when the title changes.
-    section = st.expander(title, expanded=True, key="schedule_open")
+    # The key keeps it open when the title changes.
+    section = st.expander(title, key="schedule_open")
     section.dataframe(
         table.style.apply(row_style, axis=1),
         column_config=column_config,
